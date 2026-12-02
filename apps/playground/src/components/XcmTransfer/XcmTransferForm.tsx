@@ -174,7 +174,17 @@ const XcmTransferFormContent: FC<Props> = ({
 
   const form = useForm<TFormValues>({
     name: MAIN_FORM_NAME,
-    initialValues: initialValues ?? queryState,
+    // Never honor `isMax` coming from the URL: a crafted link could
+    // silently turn the transfer into a full-balance ("MAX") send to
+    // an attacker-controlled recipient. The MAX checkbox still works
+    // for values set during the session.
+    initialValues: initialValues ?? {
+      ...queryState,
+      currencies: queryState.currencies.map((currency) => ({
+        ...currency,
+        isMax: false,
+      })),
+    },
     transformValues: (values) => {
       const { from, to, keepAlive, swapOptions } = values;
       return {
