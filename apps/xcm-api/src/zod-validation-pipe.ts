@@ -15,6 +15,10 @@ export class ZodValidationPipe implements PipeTransform {
           message: error.issues,
         });
       }
+      // A schema that throws a non-Zod error is a validation fault, never a pass-through.
+      throw new BadRequestException({
+        message: 'Request validation failed.',
+      });
     }
   }
 }

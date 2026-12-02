@@ -29,4 +29,15 @@ describe('ZodValidationPipe', () => {
 
     expect(() => pipe.transform(invalidValue)).toThrow(BadRequestException);
   });
+
+  it('should throw a BadRequestException when the schema throws a non-Zod error', () => {
+    const throwingSchema = z.object({
+      name: z.string().transform(() => {
+        throw new TypeError('boom');
+      }),
+    });
+    const pipe = new ZodValidationPipe(throwingSchema);
+
+    expect(() => pipe.transform({ name: 'x' })).toThrow(BadRequestException);
+  });
 });
