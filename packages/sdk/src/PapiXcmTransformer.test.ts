@@ -308,6 +308,18 @@ describe('transform', () => {
     expect(transform(input)).toEqual(expected)
   })
 
+  it('should keep numeric currency_id as a number alongside other fields', () => {
+    const input = {
+      currency_id: '1984',
+      amount: '100'
+    }
+    const expected = {
+      currency_id: 1984,
+      amount: 100n
+    }
+    expect(transform(input)).toEqual(expected)
+  })
+
   it('should pass `call` through verbatim without recursing into it', () => {
     type Call = {
       Fungible: string

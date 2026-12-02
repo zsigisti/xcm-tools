@@ -216,8 +216,17 @@ describe("XcmTransformer", () => {
       vi.mocked(decodeAddress).mockReturnValue(new Uint8Array([1]));
 
       expect(transform({ currency_id: "42", other: true })).toEqual({
-        currencyId: "42",
+        currencyId: 42,
         other: true,
+      });
+    });
+
+    it("keeps numeric currency IDs alongside other fields", () => {
+      vi.mocked(decodeAddress).mockReturnValue(new Uint8Array([1]));
+
+      expect(transform({ currency_id: "1984", amount: "100" })).toEqual({
+        currencyId: 1984,
+        amount: 100n,
       });
     });
   });
