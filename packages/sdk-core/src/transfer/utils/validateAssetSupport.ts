@@ -102,11 +102,17 @@ export const validateEthereumAsset = <TApi, TRes, TSigner, TCustomChain extends 
   destination: TDestination,
   asset: TAssetInfo | null
 ) => {
-  if (
-    !asset ||
-    (!isTLocation(destination) && !isSnowbridge(origin, destination)) ||
-    origin === 'Mythos'
-  ) {
+  const isSnowbridgeDestination =
+    typeof destination === 'string' && isSnowbridge(origin, destination)
+
+  const isEthereumTLocation =
+    isTLocation(destination) &&
+    deepEqual(
+      getJunctionValue(destination, 'GlobalConsensus'),
+      getEthereumJunction(api, origin, false).GlobalConsensus
+    )
+
+  if (!asset || !(isSnowbridgeDestination || isEthereumTLocation) || origin === 'Mythos') {
     return
   }
 

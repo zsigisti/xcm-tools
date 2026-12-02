@@ -20,7 +20,8 @@ import {
 
 const mockApi = {
   findNativeAssetInfoOrThrow: vi.fn(),
-  findAssetInfoOnDest: vi.fn()
+  findAssetInfoOnDest: vi.fn(),
+  getRelayChainOf: vi.fn().mockReturnValue('Polkadot')
 } as unknown as PolkadotApi<unknown, unknown, unknown>
 
 const findNativeAssetInfoOrThrowSpy = vi.spyOn(mockApi, 'findNativeAssetInfoOrThrow')
@@ -514,6 +515,51 @@ describe('validateEthereumAsset', () => {
     expect(() => validateEthereumAsset(mockApi, 'AssetHubPolkadot', 'Ethereum', asset)).toThrow(
       'is not transferable to Ethereum'
     )
+  })
+
+  it('should not throw for a non-Ethereum TLocation destination', () => {
+    vi.mocked(isTLocation).mockReturnValue(true)
+
+    const asset = {
+      symbol: 'ASTR',
+      location: {
+        parents: Parents.ONE,
+        interior: { X1: [{ Parachain: 2006 }] }
+      }
+    } as TAssetInfo
+
+    const destination = {
+      parents: Parents.ONE,
+      interior: { X1: [{ Parachain: 2034 }] }
+    } as TDestination
+
+    expect(() =>
+      validateEthereumAsset(mockApi, 'Astar', destination, asset)
+    ).not.toThrow()
+  })
+
+  it('should validate assets for a TLocation destination targeting Ethereum', () => {
+    vi.mocked(isTLocation).mockReturnValue(true)
+
+    const destination = {
+      parents: Parents.TWO,
+      interior: { X1: [{ GlobalConsensus: { Ethereum: { chainId: 1 } } }] }
+    } as TDestination
+
+    const invalidAsset = {
+      symbol: 'ASTR',
+      location: {
+        parents: Parents.ONE,
+        interior: { X1: [{ Parachain: 2006 }] }
+      }
+    } as TAssetInfo
+
+    expect(() =>
+      validateEthereumAsset(mockApi, 'AssetHubPolkadot', destination, invalidAsset)
+    ).toThrow(InvalidCurrencyError)
+    expect(() =>
+      validateEthereumAsset(mockApi, 'AssetHubPolkadot', destination, invalidAsset)
+    ).toThrow('is not transferable to Ethereum')
   })
 })
 
