@@ -175,6 +175,7 @@ const XcmTransferFormContent: FC<Props> = ({
   const form = useForm<TFormValues>({
     name: MAIN_FORM_NAME,
     initialValues: initialValues ?? queryState,
+    validateInputOnBlur: true,
     transformValues: (values) => {
       const { from, to, keepAlive, swapOptions } = values;
       return {
@@ -218,6 +219,14 @@ const XcmTransferFormContent: FC<Props> = ({
           : null;
       },
       swapOptions: {
+        slippage: (value, values) => {
+          if (!isSwapActive(values.swapOptions)) return null;
+          if (value === '') return 'Slippage is required';
+          const slippage = Number(value);
+          return Number.isFinite(slippage) && slippage >= 0 && slippage <= 100
+            ? null
+            : 'Slippage must be a number between 0 and 100';
+        },
         currencyTo: {
           currencyOptionId: (value, values) => {
             const { exchange, currencyTo } = values.swapOptions;
