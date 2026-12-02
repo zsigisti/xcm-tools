@@ -12,4 +12,15 @@ describe('getEvmPrivateKeyHex', () => {
     const privateKey = getEvmPrivateKeyHex('//Alice')
     expect(privateKey).toBeUndefined()
   })
+
+  it.each([
+    '//constructor',
+    '//toString',
+    '//valueOf',
+    '//hasOwnProperty',
+    '//__proto__',
+    '//toLocaleString'
+  ])('should return undefined for inherited Object.prototype keys (%s)', (path) => {
+    expect(getEvmPrivateKeyHex(path)).toBeUndefined()
+  })
 })
