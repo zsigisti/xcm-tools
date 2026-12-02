@@ -14,6 +14,7 @@ import {
   CURRENCY_TYPES,
   DEFAULT_SWAP_OPTIONS,
   DEFAULT_TRANSACT_OPTIONS,
+  LOCAL_ACCOUNTS,
   SYMBOL_TYPES,
 } from '../constants';
 import { CustomEndpointSchema, isValidWalletAddress } from '../utils';
@@ -40,7 +41,7 @@ export const advancedOptionsParsers = {
   development: parseAsBoolean.withDefault(false),
   abstractDecimals: parseAsBoolean.withDefault(true),
   xcmFormatCheck: parseAsBoolean.withDefault(false),
-  localAccount: parseAsString.withDefault(''),
+  localAccount: parseAsStringLiteral(LOCAL_ACCOUNTS).withDefault(''),
   xcmVersion: parseAsStringLiteral(Object.values(Version)),
   pallet: parseAsString.withDefault(''),
   method: parseAsString.withDefault(''),
