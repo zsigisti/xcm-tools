@@ -175,6 +175,7 @@ const XcmTransferFormContent: FC<Props> = ({
   const form = useForm<TFormValues>({
     name: MAIN_FORM_NAME,
     initialValues: initialValues ?? queryState,
+    validateInputOnBlur: true,
     transformValues: (values) => {
       const { from, to, keepAlive, swapOptions } = values;
       return {
