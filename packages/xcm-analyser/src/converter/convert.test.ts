@@ -83,14 +83,14 @@ describe('convert', () => {
         X1: {
           AccountId32: {
             network: null,
-            id: '0x123',
+            id: '0x1212121212121212121212121212121212121212121212121212121212121212',
           },
         },
       },
     };
 
     const result = convertLocationToUrl(location);
-    expect(result).toBe('./AccountId32(null, 0x123)');
+    expect(result).toBe('./AccountId32(null, 0x1212121212121212121212121212121212121212121212121212121212121212)');
   });
 
   it('should convert location to URL with AccountIndex64 interior', () => {
@@ -117,14 +117,14 @@ describe('convert', () => {
         X1: {
           AccountKey20: {
             network: null,
-            key: '0x123',
+            key: '0x1212121212121212121212121212121212121212',
           },
         },
       },
     };
 
     const result = convertLocationToUrl(location);
-    expect(result).toBe('./AccountKey20(null, 0x123)');
+    expect(result).toBe('./AccountKey20(null, 0x1212121212121212121212121212121212121212)');
   });
 
   it('should convert location to URL with GeneralKey interior', () => {
@@ -133,14 +133,14 @@ describe('convert', () => {
       interior: {
         X1: {
           GeneralKey: {
-            length: 10,
-            data: '0xabc',
+            length: 2,
+            data: '0xaabb',
           },
         },
       },
     };
     const result = convertLocationToUrl(location);
-    expect(result).toBe('./GeneralKey(10, 0xabc)');
+    expect(result).toBe('./GeneralKey(2, 0xaabb)');
   });
 
   it('should convert location to URL with OnlyChild interior', () => {
@@ -309,7 +309,7 @@ describe('convert', () => {
             X1: {
               AccountId32: {
                 network: null,
-                id: '0xa',
+                id: '0x1212121212121212121212121212121212121212121212121212121212121212',
               },
             },
           },
@@ -337,7 +337,7 @@ describe('convert', () => {
     const result = convertXCMToUrls(xcmCallArguments);
     expect(result).toStrictEqual([
       '../Parachain(2006)',
-      './AccountId32(null, 0xa)',
+      './AccountId32(null, 0x1212121212121212121212121212121212121212121212121212121212121212)',
       './PalletInstance(50)/GeneralIndex(1984)',
     ]);
   });
@@ -437,13 +437,13 @@ describe('convert', () => {
         X1: {
           AccountId32: {
             network,
-            id: '0x1234',
+            id: '0x1212121212121212121212121212121212121212121212121212121212121212',
           },
         },
       },
     };
 
-    expect(convertLocationToUrl(location)).toBe(`./AccountId32(${expected}, 0x1234)`);
+    expect(convertLocationToUrl(location)).toBe(`./AccountId32(${expected}, 0x1212121212121212121212121212121212121212121212121212121212121212)`);
   });
 
   it('convert location to URL from tx arguments with no locations', () => {

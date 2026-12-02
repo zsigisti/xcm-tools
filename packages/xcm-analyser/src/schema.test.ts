@@ -47,7 +47,7 @@ const mockAccountKey20: TJunctionAccountKey20 = {
 const mockPalletInstance: TJunctionPalletInstance = { PalletInstance: 50 };
 const mockGeneralIndex: TJunctionGeneralIndex = { GeneralIndex: 100n };
 const mockGeneralKey: TJunctionGeneralKey = {
-  GeneralKey: { length: 32, data: '0xaabbccddeeff' },
+  GeneralKey: { length: 6, data: '0xaabbccddeeff' },
 };
 const mockOnlyChild: TJunctionOnlyChild = { OnlyChild: '' };
 const mockPlurality: TJunctionPlurality = {
@@ -331,12 +331,12 @@ describe('InteriorSchema', () => {
       const parachain = JunctionParachain.parse({ Parachain: 4_294_967_295 });
       const palletInstance = JunctionPalletInstance.parse({ PalletInstance: 255 });
       const generalKey = JunctionGeneralKey.parse({
-        GeneralKey: { length: 32, data: '0x00' },
+        GeneralKey: { length: 1, data: '0x00' },
       });
 
       expect(parachain.Parachain).toBe(4_294_967_295);
       expect(palletInstance.PalletInstance).toBe(255);
-      expect(generalKey.GeneralKey.length).toBe(32);
+      expect(generalKey.GeneralKey.length).toBe(1);
       expectTypeOf(parachain.Parachain).toEqualTypeOf<number>();
       expectTypeOf(palletInstance.PalletInstance).toEqualTypeOf<number>();
       expectTypeOf(generalKey.GeneralKey.length).toEqualTypeOf<number>();
@@ -395,8 +395,8 @@ describe('InteriorSchema', () => {
         name: 'GeneralKey.length u8',
         parse: (value: unknown) =>
           JunctionGeneralKey.safeParse({ GeneralKey: { length: value, data: '0x00' } }),
-        valid: [0, 255],
-        invalid: [-1, '-1', 1.5, '1.5', 256, 255n, '255'],
+        valid: [1],
+        invalid: [-1, '-1', 0, 2, 1.5, '1.5', 255, 256, 255n, '255'],
       },
     ];
 
@@ -461,10 +461,33 @@ describe('InteriorSchema', () => {
       expect(result.success).toBe(true);
     });
 
-    it('JunctionAccountKey20 should fail for invalid hex key (too short, if length matters implicitly by type name, though schema only checks format)', () => {
+    it('JunctionAccountKey20 should fail for a key that is not 20 bytes', () => {
       const data = { AccountKey20: { network: 'Kusama', key: '0xabc' } };
       const result = JunctionAccountKey20.safeParse(data);
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
+    });
+
+    it('JunctionAccountId32 should fail for an id that is not 32 bytes', () => {
+      const data = { AccountId32: { network: null, id: '0x11' } };
+      const result = JunctionAccountId32.safeParse(data);
+      expect(result.success).toBe(false);
+    });
+
+    it('JunctionAccountKey20 should fail for a key that is not 20 bytes (32 bytes)', () => {
+      const data = {
+        AccountKey20: {
+          network: null,
+          key: '0x1111111111111111111111111111111111111111111111111111111111111111',
+        },
+      };
+      const result = JunctionAccountKey20.safeParse(data);
+      expect(result.success).toBe(false);
+    });
+
+    it('JunctionGeneralKey should fail when data length does not match the declared length', () => {
+      const data = { GeneralKey: { length: 32, data: '0xaabbccddeeff' } };
+      const result = JunctionGeneralKey.safeParse(data);
+      expect(result.success).toBe(false);
     });
 
     it('JunctionGeneralKey should pass for valid hex data', () => {
@@ -491,13 +514,17 @@ describe('InteriorSchema', () => {
 
     it.each(validNetworks)('accepts object network %j in account junctions', (network) => {
       expect(
-        JunctionAccountId32.safeParse({ AccountId32: { network, id: '0x1234' } }).success,
+        JunctionAccountId32.safeParse({
+          AccountId32: { network, id: `0x${'12'.repeat(32)}` },
+        }).success,
       ).toBe(true);
       expect(
         JunctionAccountIndex64.safeParse({ AccountIndex64: { network, index: 1n } }).success,
       ).toBe(true);
       expect(
-        JunctionAccountKey20.safeParse({ AccountKey20: { network, key: '0x1234' } }).success,
+        JunctionAccountKey20.safeParse({
+          AccountKey20: { network, key: `0x${'12'.repeat(20)}` },
+        }).success,
       ).toBe(true);
     });
 
