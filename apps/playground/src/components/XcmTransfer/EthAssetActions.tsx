@@ -21,6 +21,7 @@ type Props = {
   assetId: string;
   amount: string;
   isMax?: boolean;
+  abstractDecimals?: boolean;
   useApi?: boolean;
   getEvmWalletClient: (chain: Chain) => WalletClient | undefined;
 };
@@ -33,6 +34,7 @@ export const EthAssetActions: FC<Props> = ({
   assetId,
   amount,
   isMax,
+  abstractDecimals = true,
   useApi,
   getEvmWalletClient,
 }) => {
@@ -66,7 +68,11 @@ export const EthAssetActions: FC<Props> = ({
   const parsedAmount = (() => {
     if (isMax || !amount) return undefined;
     try {
-      return parseUnits(amount, decimals);
+      // With abstract decimals off the amount is already denominated in
+      // raw token units, so it must not be scaled by 10^decimals again —
+      // the transfer builder and the ERC-20 approval have to agree on
+      // the same base-unit amount.
+      return abstractDecimals ? parseUnits(amount, decimals) : BigInt(amount);
     } catch {
       return undefined;
     }
