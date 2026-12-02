@@ -10,6 +10,11 @@ const removePrefix = (symbol: string) => symbol.slice(2)
 
 const removeSuffix = (symbol: string) => symbol.slice(0, -2)
 
+const ETH_CHAIN_ID_BY_DESTINATION: Record<string, number> = {
+  Ethereum: 1,
+  EthereumTestnet: 11155111
+}
+
 const pickOtherOrThrow = (input: string, otherMatches: TAssetInfo[]): TAssetInfo | undefined => {
   if (otherMatches.length > 1) {
     throwDuplicateAssetError(input, [], otherMatches)
@@ -19,25 +24,34 @@ const pickOtherOrThrow = (input: string, otherMatches: TAssetInfo[]): TAssetInfo
 
 const findEthAssetBySymbol = (
   symbol: string,
-  otherAssets: TAssetInfo[]
+  otherAssets: TAssetInfo[],
+  chainId: number = 1
 ): TAssetInfo | undefined => {
   const ethCompatibleAssets = otherAssets.filter(asset =>
     deepEqual(getJunctionValue(asset.location, 'GlobalConsensus'), {
       Ethereum: {
-        chainId: 1
+        chainId
       }
     })
   )
   return pickOtherOrThrow(symbol, findBestMatches(ethCompatibleAssets, symbol))
 }
 
-const findEthMatch = (symbol: string, otherAssets: TAssetInfo[]): TAssetInfo | undefined => {
-  const match = findEthAssetBySymbol(symbol, otherAssets)
+const findEthMatch = <TCustomChain extends string = never>(
+  symbol: string,
+  otherAssets: TAssetInfo[],
+  destination?: TChain | TCustomChain
+): TAssetInfo | undefined => {
+  const chainId =
+    destination && destination in ETH_CHAIN_ID_BY_DESTINATION
+      ? ETH_CHAIN_ID_BY_DESTINATION[destination as string]
+      : 1
+  const match = findEthAssetBySymbol(symbol, otherAssets, chainId)
   if (match) return match
 
   const altSymbol = symbol.toLowerCase().endsWith('.e') ? removeSuffix(symbol) : `${symbol}.e`
 
-  return findEthAssetBySymbol(altSymbol, otherAssets)
+  return findEthAssetBySymbol(altSymbol, otherAssets, chainId)
 }
 
 const findWithXcVariant = (items: TAssetInfo[], value: string): TAssetInfo[] => {
@@ -80,7 +94,7 @@ export const findAssetInfoBySymbol = <TCustomChain extends string = never>(
       let otherAssetsMatches: TAssetInfo[]
 
       if (destination && isExternalChain(destination)) {
-        return findEthMatch(value, otherAssets)
+        return findEthMatch(value, otherAssets, destination)
       }
 
       if (lowerSymbol.endsWith('.e')) {
@@ -130,7 +144,7 @@ export const findAssetInfoBySymbol = <TCustomChain extends string = never>(
     let nativeAssetsMatches: TAssetInfo[]
 
     if (destination && isExternalChain(destination)) {
-      return findEthMatch(symbol, otherAssets)
+      return findEthMatch(symbol, otherAssets, destination)
     }
 
     if (lowerSymbol.endsWith('.e')) {

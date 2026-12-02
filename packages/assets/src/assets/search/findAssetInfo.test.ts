@@ -68,6 +68,29 @@ describe('findAssetInfo', () => {
     location: MOCK_ETH_LOCATION
   }
 
+  const MOCK_ETH_TESTNET_LOCATION: TLocation = {
+    parents: 2,
+    interior: {
+      X1: [
+        {
+          GlobalConsensus: {
+            Ethereum: {
+              chainId: 11155111
+            }
+          }
+        }
+      ]
+    }
+  }
+
+  const wethTestnetAsset: TAssetInfo = {
+    symbol: 'WETH',
+    decimals: 18,
+    existentialDeposit: '1000',
+    assetId: '0xfff9976782d46cc05630d1f6ebab18b2324d6b14',
+    location: MOCK_ETH_TESTNET_LOCATION
+  }
+
   const glmrAsset: TAssetInfo = {
     symbol: 'GLMR',
     decimals: 18,
@@ -255,6 +278,18 @@ describe('findAssetInfo', () => {
     ])
     const asset = findAssetInfo('AssetHubPolkadot', { symbol: 'tBTC.e' }, 'Ethereum')
     expect(asset?.assetId).toBe('4')
+  })
+
+  it('should find the Sepolia WETH when destination is EthereumTestnet', () => {
+    vi.mocked(getOtherAssetsImpl).mockReturnValue([wethAsset, wethTestnetAsset])
+    const asset = findAssetInfo('AssetHubPaseo', { symbol: 'WETH' }, 'EthereumTestnet')
+    expect(asset).toMatchObject({ symbol: 'WETH', assetId: wethTestnetAsset.assetId })
+  })
+
+  it('should find the Sepolia WETH for Foreign symbol specifier on EthereumTestnet', () => {
+    vi.mocked(getOtherAssetsImpl).mockReturnValue([wethAsset, wethTestnetAsset])
+    const asset = findAssetInfo('AssetHubPaseo', { symbol: Foreign('WETH') }, 'EthereumTestnet')
+    expect(asset).toMatchObject({ symbol: 'WETH', assetId: wethTestnetAsset.assetId })
   })
 
   it('Should find asset ending with .e on AssetHubPolkadot with duplicates', () => {
