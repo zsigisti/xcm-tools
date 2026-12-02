@@ -38,7 +38,6 @@ import type { FC, FormEvent } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
-  DEFAULT_ADDRESS,
   DEFAULT_CURRENCY_ENTRY,
   DEFAULT_CURRENCY_ENTRY_BASE,
   EVM_CHAINS,
@@ -160,9 +159,7 @@ const XcmTransferFormContent: FC<Props> = ({
       DEFAULT_CURRENCY_ENTRY_BASE,
     ),
     recipient: parseAsWalletAddress.withDefault(
-      selectedEvmAccount?.address ??
-        selectedAccount?.address ??
-        DEFAULT_ADDRESS,
+      selectedEvmAccount?.address ?? selectedAccount?.address ?? '',
     ),
     ahAddress: parseAsString.withDefault(''),
     useApi: parseAsBoolean.withDefault(false),
