@@ -8,7 +8,7 @@ import { isExternalChain, isRelayChain, Parents } from '@paraspell/sdk-common'
 
 import { getParaIdImpl } from '../../chains/config'
 import { DOT_LOCATION } from '../../constants'
-import type { TFullCustomCtx, TXcmFeeDetailWithForwardedXcm } from '../../types'
+import type { TDryRunError, TFullCustomCtx, TXcmFeeDetailWithForwardedXcm } from '../../types'
 import { type TGetFeeForDestChainOptions } from '../../types'
 import { addXcmVersionHeader, createX1Payload, normalizeAmount } from '../../utils'
 import { resolveFeeAsset } from '../utils/resolveFeeAsset'
@@ -62,9 +62,12 @@ export const getDestXcmFee = async <
     ? resolveFeeAsset(api, feeAsset, origin, destination, currency)
     : undefined
 
-  const calcPaymentInfoFee = async (): Promise<bigint> => {
+  const calcPaymentInfoFee = async (): Promise<{
+    fee: bigint
+    dryRunError?: TDryRunError
+  }> => {
     if (isExternalChain(destination)) {
-      return 0n
+      return { fee: 0n }
     }
 
     const reverseFeeFor = async (assetInfo: TAssetInfo, amount: bigint) => {
@@ -84,11 +87,18 @@ export const getDestXcmFee = async <
       }
     }
 
+    const toDryRunError = (err: unknown): TDryRunError => ({
+      reason: err instanceof Error ? err.message : String(err)
+    })
+
     try {
-      return await reverseFeeFor(asset, asset.amount)
+      return { fee: await reverseFeeFor(asset, asset.amount) }
     } catch (err: unknown) {
       if (!(err instanceof InvalidCurrencyError) || !swapConfig) {
-        return 0n
+        // The reverse transfer cannot be built on the destination chain, so the
+        // destination fee cannot be estimated. Surface the failure instead of
+        // silently reporting a zero fee.
+        return { fee: 0n, dryRunError: toDryRunError(err) }
       }
 
       const swapAsset = api.findAssetInfoOrThrow(
@@ -96,12 +106,12 @@ export const getDestXcmFee = async <
         swapConfig.currencyTo,
         destination
       )
-      return await reverseFeeFor(swapAsset, swapConfig.amountOut)
+      return { fee: await reverseFeeFor(swapAsset, swapConfig.amountOut) }
     }
   }
 
   if (!api.hasDryRunSupport(destination) || !forwardedXcms || isExternalChain(destination)) {
-    const fee = await calcPaymentInfoFee()
+    const { fee, dryRunError } = await calcPaymentInfoFee()
 
     const sufficient = await isSufficientDestination(api, destination, recipient, currentAsset, fee)
 
@@ -109,7 +119,8 @@ export const getDestXcmFee = async <
       fee,
       feeType: 'paymentInfo',
       sufficient,
-      asset: currentAsset
+      asset: currentAsset,
+      ...(dryRunError && { dryRunError })
     }
   }
 
@@ -136,12 +147,12 @@ export const getDestXcmFee = async <
       } as TXcmFeeDetailWithForwardedXcm<TDisableFallback>
     }
 
-    const fee = await calcPaymentInfoFee()
+    const { fee, dryRunError: paymentInfoError } = await calcPaymentInfoFee()
 
     return {
       fee,
       feeType: 'paymentInfo',
-      dryRunError: dryRunResult.dryRunError,
+      dryRunError: dryRunResult.dryRunError ?? paymentInfoError,
       sufficient: false,
       asset: currentAsset
     }

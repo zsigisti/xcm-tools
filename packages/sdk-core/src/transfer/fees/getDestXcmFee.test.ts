@@ -80,7 +80,7 @@ describe('getDestXcmFee', () => {
     })
   })
 
-  it('returns 0n when paymentInfo attempt throws a non-InvalidCurrencyError', async () => {
+  it('surfaces a dryRunError when paymentInfo attempt throws a non-InvalidCurrencyError', async () => {
     vi.mocked(getReverseTxFee).mockRejectedValue(new Error('boom'))
 
     const api = createApi()
@@ -111,7 +111,8 @@ describe('getDestXcmFee', () => {
       fee: 0n,
       feeType: 'paymentInfo',
       asset: unitAsset,
-      sufficient: true
+      sufficient: true,
+      dryRunError: { reason: 'boom' }
     })
   })
 
