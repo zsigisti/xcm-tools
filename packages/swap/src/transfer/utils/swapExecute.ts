@@ -34,6 +34,7 @@ export const callDexAmountOut = <TApi, TRes, TSigner, TCustomChain extends strin
     assetFrom: options.exchange.assetFrom,
     assetTo: overrides.assetTo ?? options.exchange.assetTo,
     ...(overrides.slippagePct !== undefined && { slippagePct: overrides.slippagePct }),
+    ...(overrides.withoutOrigin && { origin: undefined }),
   });
 
 export const buildSwapExecuteTx = async <TApi, TRes, TSigner, TCustomChain extends string = never>(
@@ -56,7 +57,10 @@ export const buildSwapExecuteTx = async <TApi, TRes, TSigner, TCustomChain exten
   const amt = overrides.amount ?? amount;
   const minAmountOutSlippage = overrides.feeEstimation ? '1' : undefined;
 
-  const amountOut = await callDexAmountOut(dex, options, { amount: amt });
+  const amountOut = await callDexAmountOut(dex, options, {
+    amount: amt,
+    slippagePct: minAmountOutSlippage,
+  });
 
   const tx = await handleSwapExecuteTransfer({
     api,
@@ -73,7 +77,13 @@ export const buildSwapExecuteTx = async <TApi, TRes, TSigner, TCustomChain exten
       amountIn: bigint,
       assetTo?: TAssetInfo,
       slippagePct = minAmountOutSlippage,
-    ) => callDexAmountOut(dex, options, { amount: amountIn, assetTo, slippagePct }),
+    ) =>
+      callDexAmountOut(dex, options, {
+        amount: amountIn,
+        assetTo,
+        slippagePct,
+        withoutOrigin: true,
+      }),
   });
 
   return { tx, amountOut };

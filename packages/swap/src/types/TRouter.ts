@@ -402,6 +402,12 @@ export type TCallDexAmountOutOverrides = {
   amount?: bigint;
   assetTo?: TAssetInfo;
   slippagePct?: string;
+  /**
+   * Strip `options.origin` before quoting. The execute path already passes a
+   * net post-fee amount, so exchanges must not apply their `DEST_FEE_BUFFER_PCT`
+   * destination-fee shrink on top of it.
+   */
+  withoutOrigin?: boolean;
 };
 
 export type TBuildSwapExecuteOverrides = {
